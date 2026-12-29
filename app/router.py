@@ -173,8 +173,9 @@ def route(message, today, llm, previous_gold=False):
     if previous_gold and re.fullmatch(r"(?:₹|rs\.?\s*)?\d+(?:\.\d{1,2})?", s):
         return Intent("quote", extract_amount(s))
     # Even a malicious model output can never reach a financial mutation.
-    fallback = fallback_info(s)
-    model_topic = llm.classify(message)
+    contextual = previous_gold and not gold and bool(re.search(r"\b(?:price|prices|fall|drop|sell|redeem|withdraw|charges?|fees?|gst|tax|custody|own|risk|loss)\b", s))
+    fallback = fallback_info(("gold " if contextual else "") + s)
+    model_topic = llm.classify(("Context: previous turn discussed digital gold. User message: " if contextual else "") + message)
     if model_topic not in INFO:
         model_topic = None
     return Intent(model_topic or fallback, detail="gemini" if model_topic else "local")

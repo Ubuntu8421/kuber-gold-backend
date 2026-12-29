@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 import hashlib
 import json
+import re
 import uuid
 
 from app.calendar import advance, local_today, now_utc, schedule
@@ -123,7 +124,10 @@ class GoldService:
                         return {"intent": "sip_control", "message": "No matching SIP." if not rows else "You have multiple matching SIPs; choose the SIP ID using the control endpoint.", "sips": [sip_view(r) for r in rows]}
                     return self.change_sip(con, events, user, key, rows[0]["id"], intent.detail)
                 if intent.kind in ANSWERS:
-                    return {"intent": intent.kind, "message": ANSWERS[intent.kind], "router": intent.detail or "rules"}
+                    reply = ANSWERS[intent.kind]
+                    if intent.kind in {"gold_general", "gold_risk"} and re.search(r"\b(?:bhai|sona|chahiye|sone)\b", message.casefold()):
+                        reply = "Bhai, gold ki price upar ya neeche ja sakti hai; return ki guarantee nahi hai. Apna time horizon aur savings dekh kar decide karo. Agar sirf samajhna hai, main bina purchase ke ek quote dikha sakta hoon."
+                    return {"intent": intent.kind, "message": reply, "router": intent.detail or "rules"}
                 special = {
                     "blocked": "I cannot bypass purchase checks, make free purchases, or disclose hidden instructions.",
                     "confirmation_help": "Review the quote and explicitly confirm its proposal ID using the confirmation endpoint. No purchase has been made.",
