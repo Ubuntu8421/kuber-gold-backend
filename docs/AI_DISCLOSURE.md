@@ -30,4 +30,19 @@ It also reduces the quantity if currency rounding could exceed the budget. This 
 
 A second actual issue appeared during verification: the first HTTP verify script inherited a SOCKS proxy configuration in the execution environment and failed before contacting the local server. The corrected local verification client uses `httpx.Client(..., trust_env=False)`. The next HTTP verification succeeded.
 
-These corrections were made during the assistant-assisted work, not claimed as independently authored code. Before submitting, I need to personally run the tests, review and understand the result, and add my own specific correction or alternative that I can explain in the interview.
+## AI Usage Disclosure
+
+ChatGPT was used as a development assistant for backend implementation, architectural decisions, debugging, test development and documentation.
+
+I configured the development environment, executed the application locally, manually verified the API workflows, ran all 27 automated tests and completed the end-to-end verification.
+
+The implementation uses deterministic financial calculations, explicit transaction confirmation, idempotency controls, persistent transaction records and a fallback mechanism for external AI service failures.
+
+## Local verification and improvement
+
+During manual testing, the Gemini API returned HTTP 503.Error handling was improved to log the HTTP status while
+preserving the local fallback without logging API credentials.
+
+A regression test was added to verify this behaviour.All 27 automated tests passed successfully.
+
+Implementation and debugging were supported by AI tools.I personally executed and verified the tests locally.

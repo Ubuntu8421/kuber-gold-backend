@@ -5,6 +5,8 @@ import json
 import os
 import re
 import urllib.request
+import logging
+from urllib.error import HTTPError
 
 from app.money import amount, DomainError
 
@@ -100,7 +102,18 @@ class GeminiRouter:
             parts = obj["candidates"][0]["content"]["parts"]
             result = json.loads("".join(p.get("text", "") for p in parts if not p.get("thought")))
             return result["topic"] if result["topic"] in INFO else None
-        except Exception:
+        except HTTPError as exc:
+            logging.getLogger(__name__).warning(
+                "Gemini request failed with HTTP %s; using local fallback",
+                exc.code
+            )
+            return None
+
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "Gemini request failed (%s); using local fallback",
+                type(exc).__name__
+            )
             return None
 
 

@@ -25,3 +25,23 @@ class TestRouter(unittest.TestCase):
         intent=route("What if prices fall?", date(2026,1,1), GeminiRouter(), previous_gold=True)
         self.assertEqual(intent.kind,"gold_risk")
         self.assertEqual(route("500", date(2026,1,1), GeminiRouter(), previous_gold=True).kind,"quote")
+    
+    def test_http_503_logs_and_falls_back(self):
+        from urllib.error import HTTPError
+
+        error = HTTPError(
+            "https://example.invalid", 503, "Unavailable", None, None
+        )
+
+        with patch("urllib.request.urlopen", side_effect=error):
+            with self.assertLogs("app.router", level="WARNING") as captured:
+                intent = route(
+                    "Should I buy gold or put it in an FD?",
+                    date(2026, 1, 1),
+                    GeminiRouter("fake-key")
+                )
+
+        self.assertEqual(intent.kind, "gold_vs_fd")
+        self.assertEqual(intent.detail, "local")
+        self.assertIn("HTTP 503", " ".join(captured.output))
+        self.assertNotIn("fake-key", " ".join(captured.output))
