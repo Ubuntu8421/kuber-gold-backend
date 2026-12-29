@@ -35,6 +35,13 @@ class TestMoney(unittest.TestCase):
         self.assertEqual(q["gold_value"], "9.51")
         self.assertEqual(q["gst"], "0.29")
 
+    def test_gst_half_paise_tie(self):
+        q = quote("10.82", "10500.00")
+        self.assertEqual(q["gold_grams"], "0.0010")
+        self.assertEqual(q["gold_value"], "10.50")
+        self.assertEqual(q["gst"], "0.32")
+        self.assertEqual(q["charged"], "10.82")
+
     def test_reconciliation_many_boundaries(self):
         for budget in ["10.00", "10.01", "333.33", "500.00", "100000.00"]:
             for rate in ["7500.00", "12589.55", "13337.01"]:

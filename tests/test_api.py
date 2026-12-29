@@ -3,6 +3,7 @@ from datetime import datetime, timezone, date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+import time
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 
@@ -192,6 +193,32 @@ class TestAPI(unittest.TestCase):
             self.assertTrue(all(x["user_id"]=="alice" and x["request_id"] for x in audit))
             self.assertEqual(sum(x["event"]=="sip_instalment_completed" for x in audit),3)
             self.assertIn("sip_created",[x["event"] for x in audit])
+
+    def test_scheduler_worker_runs_automatically_on_startup(self):
+        self.create_sip("SIP of Rs 100 daily")
+        self.time += timedelta(days=1)
+        worker_app = create_app(self.path, self.price, GeminiRouter(), lambda: self.time, scheduler=True, demo=False)
+        with TestClient(worker_app) as c:
+            for _ in range(30):
+                rows = c.get("/users/alice/ledger").json()["transactions"]
+                if rows:
+                    break
+                time.sleep(0.05)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["due_date"], "2026-01-30")
+            self.assertEqual(c.post("/demo/tick", json={}).status_code, 403)
+
+    def test_concurrent_scheduler_ticks(self):
+        self.create_sip()
+        service = self.app.state.service
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda _: service.run_due(date(2026, 3, 31)), range(4)))
+        self.assertEqual(sum(len(r["executed"]) for r in results), 3)
+        self.assertEqual(len(self.ledger()), 3)
+
+    def test_missing_idempotency_key_is_rejected(self):
+        self.call("/users/alice/chat", {"message": "Buy gold worth 500"}, status=422)
+        self.assertEqual(self.ledger(), [])
 
     def test_llm_cannot_create_financial_action(self):
         self.app.state.service.llm.classify=lambda _: "purchase"

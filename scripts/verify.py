@@ -7,7 +7,7 @@ import httpx
 
 BASE = os.getenv("BASE_URL", "http://127.0.0.1:8000")
 USER = "demo-" + uuid4().hex[:8]
-c = httpx.Client(base_url=BASE, timeout=20)
+c = httpx.Client(base_url=BASE, timeout=20, trust_env=False)
 
 
 def show(title, result):
