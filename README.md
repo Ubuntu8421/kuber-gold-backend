@@ -135,6 +135,6 @@ The audit endpoint reads durable records, including events before a restart. For
 
 ## Verification
 
-Locally run on Python 3.12: 26 automated tests passed. The full HTTP verify script passed against a running Uvicorn server (one purchase, three SIP instalments, retries and audit). Mutating gold precision from four to three decimal places and changing GST rounding from half-up to down caused the money tests to fail; restoring the code made the suite pass. The Docker image could not be executed in the development environment because Docker was not installed. Docker instructions are provided, not represented as tested.
+Locally run on Python 3.12, FastAPI 0.141.1, Uvicorn 0.52.1 and HTTPX 0.28.1: 26 automated tests passed. The core dependencies use those tested versions; tzdata is included for Windows and minimal containers. The full HTTP verify script passed against a running Uvicorn server (one purchase, three SIP instalments, retries and audit). Mutating gold precision from four to three decimal places and changing GST rounding from half-up to down caused the money tests to fail; restoring the code made the suite pass. The Docker image could not be executed in the development environment because Docker was not installed. Docker instructions are provided, not represented as tested.
 
 Further details: [Decision log](docs/DECISION_LOG.md), [AI disclosure](docs/AI_DISCLOSURE.md), [Unfinished work](docs/UNFINISHED.md), [Walkthrough](docs/WALKTHROUGH.md).
