@@ -1,0 +1,17 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DB_PATH: /app/data/gold.sqlite3
+      GOLD_PRICE_INR: ${GOLD_PRICE_INR:-12589.55}
+      GOLD_PRICE_URL: ${GOLD_PRICE_URL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      DEMO_MODE: ${DEMO_MODE:-1}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-1}
+    volumes:
+      - gold_data:/app/data
+volumes:
+  gold_data:

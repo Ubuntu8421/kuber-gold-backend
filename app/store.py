@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS sips (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, budget_paise INTEGER NOT NULL CHECK(budget_paise>0),
     frequency TEXT NOT NULL CHECK(frequency IN ('daily','weekly','monthly')),
     anchor INTEGER NOT NULL CHECK(anchor BETWEEN 1 AND 31),
-    next_due TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('active','paused','cancelled')),
+    first_due TEXT NOT NULL, next_due TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('active','paused','cancelled')),
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sip_due ON sips(status,next_due);
@@ -57,7 +57,7 @@ class Store:
     def __init__(self, path):
         self.path = str(path)
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        with self.connect() as con:
+        with self.read() as con:
             con.executescript(SCHEMA)
 
     def connect(self):

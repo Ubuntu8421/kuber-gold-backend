@@ -28,7 +28,7 @@ def ledger_view(row):
 
 def sip_view(row):
     return {"sip_id": row["id"], "user_id": row["user_id"], "budget": rupees(row["budget_paise"]),
-            "frequency": row["frequency"], "anchor": row["anchor"], "next_due": row["next_due"],
+            "frequency": row["frequency"], "anchor": row["anchor"], "first_due": row["first_due"], "next_due": row["next_due"],
             "status": row["status"], "created_at": row["created_at"], "simulated": True}
 
 
@@ -170,15 +170,15 @@ class GoldService:
                 d, anchor = schedule(payload["frequency"], self.today(), payload["first_due"], payload["anchor"] if payload["frequency"] == "monthly" else None)
                 # A duplicate active/paused plan with identical terms is not created twice.
                 existing = con.execute("""SELECT * FROM sips WHERE user_id=? AND budget_paise=? AND frequency=? AND anchor=?
-                                        AND status IN ('active','paused') AND next_due=?""",
+                                        AND status IN ('active','paused') AND first_due=?""",
                                        (user, paise(Decimal(payload["budget"])), payload["frequency"], anchor, d.isoformat())).fetchone()
                 if existing:
                     sip = sip_view(existing)
                     audit(con, events, user, key, "sip_duplicate_reused", sip)
                 else:
                     sid = uid()
-                    con.execute("INSERT INTO sips VALUES(?,?,?,?,?,?,?,?)",
-                                (sid, user, paise(Decimal(payload["budget"])), payload["frequency"], anchor, d.isoformat(), "active", self.timestamp()))
+                    con.execute("INSERT INTO sips VALUES(?,?,?,?,?,?,?,?,?)",
+                                (sid, user, paise(Decimal(payload["budget"])), payload["frequency"], anchor, d.isoformat(), d.isoformat(), "active", self.timestamp()))
                     sip = sip_view(con.execute("SELECT * FROM sips WHERE id=?", (sid,)).fetchone())
                     audit(con, events, user, key, "sip_created", sip)
                 result = {"status": "created", "sip": sip}
