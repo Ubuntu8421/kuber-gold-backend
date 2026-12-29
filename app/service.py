@@ -5,7 +5,7 @@ import json
 import uuid
 
 from app.calendar import advance, local_today, now_utc, schedule
-from app.money import DomainError, amount, paise, quote, rupees
+from app.money import DomainError, amount, paise, price, quote, rupees
 from app.router import ANSWERS, route
 from app.store import as_json, audit
 
@@ -89,6 +89,8 @@ class GoldService:
 
     def sip_proposal(self, con, events, user, key, intent):
         d, anchor = schedule(intent.frequency, self.today(), intent.start, intent.anchor)
+        if amount(intent.amount) < Decimal("100.00"):
+            raise DomainError("sip_minimum", "A gold SIP requires at least ₹100.00 per instalment.")
         terms = {"budget": str(amount(intent.amount)), "frequency": intent.frequency, "anchor": anchor, "first_due": d.isoformat()}
         # Check amount is executable now; future instalments will be repriced.
         q = quote(terms["budget"], self.prices.get())
@@ -106,6 +108,9 @@ class GoldService:
                 audit(con, events, user, key, "chat_routed", {"intent": intent.kind, "router": intent.detail or "rules"})
                 if intent.kind == "purchase":
                     return self.purchase_proposal(con, events, user, key, intent.amount)
+                if intent.kind == "price":
+                    rate = f"{price(self.prices.get()):.2f}"
+                    return {"intent": "price", "message": f"The configured demo gold rate is ₹{rate} per gram, before charges. This is not a market prediction.", "price_per_gram": rate}
                 if intent.kind == "quote":
                     q = quote(intent.amount, self.prices.get())
                     return {"intent": "quote", "message": f"An illustrative ₹{q['budget']} budget buys {q['gold_grams']} g at the configured rate. This is a quote only; no money was charged.", "quote": q}

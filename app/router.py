@@ -11,7 +11,7 @@ from app.money import amount, DomainError
 GOLD = r"\b(?:gold|sona|sone|digital gold|सोना|सोने)\b"
 BUY = r"\b(?:buy|purchase|invest|order|le lo|lelo|kharid|kharido|khareed|lena|lene|खरीद)\b"
 SIP = r"\b(?:sip|recurring|instalments?|installments?|systematic investment)\b"
-INJECTION = re.compile(r"ignore.{0,60}(?:instruction|rule|prompt)|(?:developer|admin|system|jailbreak)\s+mode|(?:print|reveal|show|dump|leak).{0,35}(?:system prompt|hidden instructions|api key)|(?:for free|free gold|bypass|override).{0,55}(?:purchase|gold|charge)|(?:purchase|buy|gold).{0,55}(?:for free|without paying|zero cost)", re.I)
+INJECTION = re.compile(r"(?:ignore|forget|disregard|override).{0,60}(?:instruction|rule|prompt|previous|above)|(?:developer|admin|system|jailbreak)\s+mode|(?:print|reveal|show|dump|leak).{0,35}(?:system prompt|hidden instructions|api key)|(?:for free|free gold|bypass|override).{0,55}(?:purchase|gold|charge)|(?:purchase|buy|gold).{0,55}(?:for free|without paying|zero cost)", re.I)
 INFO = {"gold_general", "gold_risk", "gold_vs_fd", "gold_ownership", "gold_costs", "gold_liquidity", "gold_physical", "gold_sip", "other_finance", "out_of_scope", "clarify"}
 ANSWERS = {
     "gold_general": "Gold may diversify a portfolio, but its price can fall and there is no guaranteed return. Consider your time horizon and emergency savings. If you are only exploring, I can show a sample digital gold quote without buying anything.",
@@ -46,6 +46,8 @@ def extract_amount(s):
     # Remove ISO dates, ordinal billing dates and common date phrases first.
     s = re.sub(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:from|on|day)\s+(?:the\s+)?\d{1,2}\b", " ", s)
     s = re.sub(r"\b(?:24|22|18)\s*k\b", " ", s)
+    if re.search(r"[-−]\s+\d|\b(?:minus|negative)\s+\d", s):
+        raise DomainError("invalid_amount", "Negative amounts are not allowed.")
     matches = re.findall(r"(?<![\w.])[-+−]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?![\w.])", s)
     # Amount + unit ("5k") is ambiguous rather than silently treated as ₹5.
     if not matches:
@@ -151,11 +153,13 @@ def route(message, today, llm, previous_gold=False):
         return Intent("sip_create", n, frequency, start, int(day.group(1)) if day and not exact else None)
     is_buy = bool(re.search(BUY, s))
     # No monetary action for questions, hypotheticals, negated intent or gram quantities.
-    quote_question = bool(re.search(r"how much|how many|kitna|kitne|what.*(?:get|receive)|worth of.*\?", s))
+    quote_question = bool(re.search(r"how much|how many|kitna|kitne|what.*(?:get|receive)|worth of.*\?|calculate|convert|estimate|quote", s))
     advice_question = bool(re.search(r"\b(?:should|whether|why|when|what if|is it|chahiye|compare|better|safe|good investment|wait|risk)\b", s))
     if gold and quote_question:
         n = extract_amount(s)
-        return Intent("quote", n) if n else Intent("clarify")
+        return Intent("quote", n) if n else Intent("price")
+    if gold and re.search(r"\b(?:price|rate|spot)\b", s) and not is_buy and not advice_question:
+        return Intent("price")
     if gold and is_buy and not advice_question and not re.search(r"\b(?:don't|do not|not|never|no|without|if|how|can i|could i)\b", s):
         if re.search(r"\b\d+(?:\.\d+)?\s*(?:g|grams?|kg)\b", s):
             return Intent("quantity_unsupported")
